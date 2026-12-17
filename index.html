@@ -1,0 +1,2257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+<meta name="theme-color" content="#261710">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>BROWNBOOK // UPS Teamster Timecard &amp; Penalty Ledger</title>
+<style>
+  :root {
+    --brown-dark: #1A0F0A;
+    --brown-main: #261710;
+    --brown-card: #331C11;
+    --brown-border: #523020;
+    --gold: #FFB500;
+    --gold-bright: #FFD15C;
+    --gold-dim: rgba(255, 181, 0, 0.16);
+    --manila: #F4EFE6;
+    --manila-border: #D4C8B4;
+    --manila-ink: #1C1917;
+    --lcd-bg: #0A170E;
+    --lcd-border: #1E3F27;
+    --lcd-green: #39FF14;
+    --lcd-amber: #FFB500;
+    --lcd-red: #FF5C5C;
+    --danger: #DC2626;
+    --ok: #16A34A;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100dvh;
+    background: var(--brown-dark);
+    color: var(--manila);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 15px;
+    line-height: 1.4;
+    overflow-x: hidden;
+  }
+
+  body.cab-day {
+    background: var(--manila);
+    color: var(--manila-ink);
+  }
+
+  .mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Header */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: var(--brown-main);
+    border-bottom: 2px solid var(--gold);
+    padding: calc(10px + var(--safe-top)) calc(12px + var(--safe-right)) 10px calc(12px + var(--safe-left));
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .brand-wrap {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+  }
+
+  .shield-badge {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    background: var(--brown-card);
+    border: 2px solid var(--gold);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    color: var(--gold);
+    font-weight: 900;
+    font-size: 13px;
+    letter-spacing: 0.5px;
+  }
+
+  .brand-title {
+    font-weight: 900;
+    font-size: 14px;
+    letter-spacing: 0.7px;
+    color: #FFFBEB;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .brand-sub {
+    font-size: 10px;
+    color: var(--gold);
+    font-weight: 800;
+    letter-spacing: 0.35px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+
+  .pill-btn {
+    background: var(--brown-card);
+    color: #FFFBEB;
+    border: 1.5px solid var(--gold);
+    border-radius: 8px;
+    padding: 6px 9px;
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.35px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .pill-btn.guide-btn {
+    background: var(--gold);
+    color: #1A0F0A;
+  }
+
+  .pill-btn:active {
+    transform: scale(0.97);
+  }
+
+  /* Responsive Shell & Split-Pane (Z Fold 7 & Desktop) */
+  .app-shell {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 12px calc(12px + var(--safe-right)) calc(90px + var(--safe-bottom)) calc(12px + var(--safe-left));
+  }
+
+  @media (min-width: 720px) {
+    .fold-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+  }
+
+  /* Cards */
+  .card {
+    background: var(--brown-card);
+    border: 1.5px solid var(--brown-border);
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+
+  body.cab-day .card {
+    background: #FFFFFF;
+    border-color: var(--manila-border);
+    color: var(--manila-ink);
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .card-title {
+    font-size: 12px;
+    font-weight: 900;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: var(--gold);
+  }
+
+  body.cab-day .card-title {
+    color: #5C3317;
+  }
+
+  /* DIAD-6 Phosphor Green LCD Screen */
+  .diad-lcd {
+    background: var(--lcd-bg);
+    border: 2px solid var(--lcd-border);
+    border-radius: 10px;
+    padding: 12px;
+    color: var(--lcd-green);
+    margin-bottom: 12px;
+  }
+
+  .lcd-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .lcd-big {
+    font-size: 25px;
+    font-weight: 900;
+    letter-spacing: 0.6px;
+    color: var(--lcd-green);
+  }
+
+  .lcd-label {
+    font-size: 10px;
+    color: #9AF78C;
+    opacity: 0.9;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  body.cab-day .card .lcd-label {
+    color: #57534E;
+  }
+
+  body.cab-day .diad-lcd .lcd-label {
+    color: #9AF78C;
+  }
+
+  .lcd-subgrid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed #1E3F27;
+  }
+
+  .lcd-cell-val {
+    font-size: 14px;
+    font-weight: 800;
+    color: #ECFDF5;
+  }
+
+  .lcd-window-strip {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px dashed #1E3F27;
+    font-size: 11px;
+    color: #FDE68A;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  /* Shortage Banner */
+  .shortage-banner {
+    background: rgba(220, 38, 38, 0.2);
+    border: 1.5px solid var(--danger);
+    color: #FECACA;
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+    font-size: 12px;
+    font-weight: 800;
+    display: none;
+  }
+
+  body.cab-day .shortage-banner {
+    background: #FEE2E2;
+    color: #991B1B;
+  }
+
+  /* Rocker Switches */
+  .rocker-group {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  @media (max-width: 480px) {
+    .rocker-group {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .rocker-box {
+    background: rgba(0, 0, 0, 0.25);
+    border: 1px solid var(--brown-border);
+    border-radius: 10px;
+    padding: 8px;
+  }
+
+  body.cab-day .rocker-box {
+    background: var(--manila);
+    border-color: var(--manila-border);
+  }
+
+  .rocker-lbl {
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    opacity: 0.85;
+    margin-bottom: 6px;
+    display: block;
+  }
+
+  .rocker-btns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+  }
+
+  .rocker-btns-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+  }
+
+  .rocker-btn {
+    border: 1px solid var(--brown-border);
+    background: transparent;
+    color: inherit;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 8px 6px;
+    border-radius: 6px;
+    cursor: pointer;
+    text-align: center;
+    line-height: 1.25;
+  }
+
+  body.cab-day .rocker-btn {
+    border-color: #B8AA8E;
+  }
+
+  .rocker-btn.active {
+    background: var(--gold);
+    color: #1A0F0A;
+    border-color: var(--gold-bright);
+  }
+
+  .att-note {
+    font-size: 11px;
+    font-weight: 800;
+    margin-top: 6px;
+    color: var(--lcd-green);
+  }
+
+  body.cab-day .att-note {
+    color: #166534;
+  }
+
+  /* Form Controls */
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .form-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .field {
+    margin-bottom: 10px;
+  }
+
+  .form-grid .field, .form-grid-3 .field {
+    margin-bottom: 0;
+  }
+
+  .field label {
+    display: block;
+    font-size: 10.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.45px;
+    margin-bottom: 4px;
+    opacity: 0.88;
+  }
+
+  .input-with-btn {
+    display: flex;
+    gap: 6px;
+    align-items: stretch;
+  }
+
+  .now-btn {
+    background: var(--gold);
+    color: #1A0F0A;
+    border: none;
+    border-radius: 8px;
+    padding: 0 10px;
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 0.4px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .clock-helper {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--gold-bright);
+    margin-top: 4px;
+  }
+
+  body.cab-day .clock-helper {
+    color: #5C3317;
+  }
+
+  input, select, textarea {
+    width: 100%;
+    font-size: 15px;
+    font-weight: 700;
+    padding: 9px 10px;
+    border-radius: 8px;
+    border: 1.5px solid var(--brown-border);
+    background: var(--brown-dark);
+    color: #FFFBEB;
+    font-family: inherit;
+  }
+
+  body.cab-day input,
+  body.cab-day select,
+  body.cab-day textarea {
+    background: var(--manila);
+    color: var(--manila-ink);
+    border-color: #B8AA8E;
+  }
+
+  .check-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(0, 0, 0, 0.24);
+    border: 1px solid var(--brown-border);
+    border-radius: 8px;
+    padding: 9px 10px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    font-size: 12.5px;
+    font-weight: 700;
+  }
+
+  body.cab-day .check-row {
+    background: var(--manila);
+    border-color: var(--manila-border);
+  }
+
+  .check-row input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--gold);
+    margin: 0;
+    flex-shrink: 0;
+  }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    padding: 11px 14px;
+    border-radius: 10px;
+    border: none;
+    font-size: 12.5px;
+    font-weight: 900;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+
+  .btn-sm {
+    padding: 6px 10px;
+    font-size: 11px;
+    width: auto;
+    border-radius: 7px;
+  }
+
+  .btn:active { transform: scale(0.98); }
+  .btn-gold { background: var(--gold); color: #1A0F0A; }
+  .btn-dark { background: #422517; color: #FFFBEB; border: 1.5px solid var(--brown-border); }
+  body.cab-day .btn-dark { background: #E5DEC9; color: var(--manila-ink); border-color: #B8AA8E; }
+  .btn-red { background: var(--danger); color: #FFFFFF; }
+  .btn-green { background: var(--ok); color: #FFFFFF; }
+
+  .btn-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+
+  .chip {
+    background: var(--gold-dim);
+    border: 1px solid var(--gold);
+    color: var(--gold-bright);
+    border-radius: 7px;
+    padding: 6px 9px;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  body.cab-day .chip {
+    background: #FEF3C7;
+    color: #5C3317;
+    border-color: #D97706;
+  }
+
+  /* Tags & Rows */
+  .tag {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 900;
+    padding: 2px 6px;
+    border-radius: 5px;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+  }
+
+  .tag-red { background: rgba(220, 38, 38, 0.22); color: #FCA5A5; border: 1px solid var(--danger); }
+  .tag-gold { background: rgba(255, 181, 0, 0.22); color: #FDE68A; border: 1px solid var(--gold); }
+  .tag-green { background: rgba(57, 255, 20, 0.16); color: #86EFAC; border: 1px solid var(--ok); }
+
+  body.cab-day .tag-red { background: #FEE2E2; color: #991B1B; }
+  body.cab-day .tag-gold { background: #FEF3C7; color: #92400E; }
+  body.cab-day .tag-green { background: #DCFCE7; color: #166534; }
+
+  .day-row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px;
+    border-radius: 10px;
+    background: rgba(0, 0, 0, 0.24);
+    border: 1.5px solid var(--brown-border);
+    margin-bottom: 8px;
+  }
+
+  body.cab-day .day-row {
+    background: #FFFFFF;
+    border-color: var(--manila-border);
+  }
+
+  .day-row.flagged { border-left: 5px solid var(--danger); }
+
+  .ledger-line {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px dashed rgba(255, 255, 255, 0.14);
+    font-size: 13px;
+    gap: 8px;
+  }
+
+  body.cab-day .ledger-line { border-bottom-color: #D4C8B4; }
+  .ledger-line:last-child { border-bottom: none; }
+
+  .adj-box {
+    background: rgba(255, 181, 0, 0.12);
+    border: 1px solid var(--gold);
+    border-radius: 8px;
+    padding: 10px;
+    margin-top: 8px;
+    font-size: 12px;
+  }
+
+  body.cab-day .adj-box { background: #FFFBEB; }
+
+  .penalty-item {
+    background: rgba(0, 0, 0, 0.26);
+    border: 1.5px solid var(--brown-border);
+    border-left: 5px solid var(--gold);
+    border-radius: 9px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+  }
+
+  body.cab-day .penalty-item {
+    background: #FFFFFF;
+    border-color: var(--manila-border);
+  }
+
+  .penalty-item.eligible { border-left-color: var(--danger); }
+  .penalty-item.pending { border-left-color: var(--gold); }
+  .penalty-item.cured { border-left-color: var(--ok); opacity: 0.72; }
+
+  /* Quick-Start Guide Modal */
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 120;
+    background: rgba(12, 7, 4, 0.82);
+    backdrop-filter: blur(3px);
+    padding: 16px;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .modal-backdrop.open {
+    display: flex;
+  }
+
+  .guide-modal {
+    width: 100%;
+    max-width: 480px;
+    max-height: 90dvh;
+    overflow-y: auto;
+    background: var(--brown-card);
+    border: 2px solid var(--gold);
+    border-radius: 14px;
+    padding: 16px;
+    color: #FFFBEB;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+  }
+
+  body.cab-day .guide-modal {
+    background: #FFFFFF;
+    color: var(--manila-ink);
+  }
+
+  .guide-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-bottom: 10px;
+    border-bottom: 1.5px solid var(--gold);
+    margin-bottom: 12px;
+  }
+
+  .guide-title {
+    font-size: 14px;
+    font-weight: 900;
+    letter-spacing: 0.6px;
+    color: var(--gold);
+    text-transform: uppercase;
+  }
+
+  body.cab-day .guide-title {
+    color: #5C3317;
+  }
+
+  .guide-step {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    background: rgba(0, 0, 0, 0.24);
+    border: 1px solid var(--brown-border);
+    border-radius: 10px;
+    padding: 10px;
+    margin-bottom: 8px;
+  }
+
+  body.cab-day .guide-step {
+    background: var(--manila);
+    border-color: var(--manila-border);
+  }
+
+  .guide-num {
+    width: 24px;
+    height: 24px;
+    border-radius: 999px;
+    background: var(--gold);
+    color: #1A0F0A;
+    font-size: 12px;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  .guide-step-title {
+    font-size: 13px;
+    font-weight: 900;
+    margin-bottom: 2px;
+  }
+
+  .guide-step-desc {
+    font-size: 12px;
+    opacity: 0.9;
+    line-height: 1.35;
+  }
+
+  /* Bottom Navigation (6 Tabs) */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 50;
+    background: var(--brown-main);
+    border-top: 2px solid var(--gold);
+    padding: 6px calc(4px + var(--safe-right)) calc(6px + var(--safe-bottom)) calc(4px + var(--safe-left));
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 2px;
+  }
+
+  .nav-btn {
+    background: transparent;
+    border: none;
+    color: #D6D3D1;
+    padding: 6px 1px;
+    border-radius: 8px;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.2px;
+    text-transform: uppercase;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+  }
+
+  .nav-btn.active {
+    background: rgba(255, 181, 0, 0.2);
+    color: var(--gold);
+  }
+
+  .nav-icon { font-size: 15px; line-height: 1; }
+  .view-section { display: none; }
+  .view-section.active { display: block; }
+
+  .toast {
+    position: fixed;
+    top: calc(64px + var(--safe-top));
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--gold);
+    color: #1A0F0A;
+    font-weight: 900;
+    font-size: 12px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+    z-index: 150;
+    display: none;
+  }
+
+  .confirm-bar {
+    background: rgba(220, 38, 38, 0.22);
+    border: 1.5px solid var(--danger);
+    border-radius: 10px;
+    padding: 10px;
+    margin-top: 8px;
+    display: none;
+  }
+</style>
+</head>
+<body>
+
+<div id="toast" class="toast"></div>
+
+<!-- QUICK-START GUIDE POPUP MODAL -->
+<div id="guideModalBackdrop" class="modal-backdrop" onclick="handleGuideBackdropClick(event)">
+  <div class="guide-modal" role="dialog" aria-modal="true" aria-labelledby="guideModalTitle">
+    <div class="guide-header">
+      <div id="guideModalTitle" class="guide-title">QUICK START &mdash; HOW TO USE BROWNBOOK</div>
+      <button type="button" class="pill-btn" onclick="closeQuickGuide()" aria-label="Close guide">&times;</button>
+    </div>
+
+    <div class="guide-step">
+      <div class="guide-num">1</div>
+      <div>
+        <div class="guide-step-title">Enter 24-Hr Decimal Clicks</div>
+        <div class="guide-step-desc">Type punches directly like <span class="mono"><strong>7.00</strong></span>, <span class="mono"><strong>8.50</strong></span> (8:30 AM), or <span class="mono"><strong>21.15</strong></span> and select your meal (<span class="mono">NONE / 0.50 / 1.00</span>).</div>
+      </div>
+    </div>
+
+    <div class="guide-step">
+      <div class="guide-num">2</div>
+      <div>
+        <div class="guide-step-title">Choose Your 4-Way Start Status</div>
+        <div class="guide-step-desc">Pick <strong>On Time</strong>, <strong>I Showed Up Late (You)</strong>, <strong>Company Delayed Bid Route (&gt; 8.50)</strong>, or <strong>Bid / Inverse Late Start</strong>.</div>
+      </div>
+    </div>
+
+    <div class="guide-step">
+      <div class="guide-num">3</div>
+      <div>
+        <div class="guide-step-title">Add Security Check Point Clicks</div>
+        <div class="guide-step-desc">Enter Security Check Point OT clicks (e.g., <span class="mono"><strong>0.02</strong></span> or <span class="mono"><strong>0.03</strong></span>) separately so totals match UPSers to the penny.</div>
+      </div>
+    </div>
+
+    <div class="guide-step">
+      <div class="guide-num">4</div>
+      <div>
+        <div class="guide-step-title">Compare Against UPSers / OCR</div>
+        <div class="guide-step-desc">Enter UPSers split <strong>ST / Driver OT / Security OT</strong> or Total Paid Clicks, paste text, or upload a screenshot to flag shortages live.</div>
+      </div>
+    </div>
+
+    <div class="guide-step">
+      <div class="guide-num">5</div>
+      <div>
+        <div class="guide-step-title">Track Art. 17/37 &amp; Set Your Local</div>
+        <div class="guide-step-desc">Shortages <strong>&ge; $50.00</strong> trigger the 2-day cure clock &amp; 8-hr ST penalty. Open <strong>LOCAL/COLA</strong> anytime to enter your own Local number, Region, and rates.</div>
+      </div>
+    </div>
+
+    <label class="check-row" for="showGuideStartupCheck" style="margin-top:10px;margin-bottom:10px;">
+      <input type="checkbox" id="showGuideStartupCheck" checked onchange="toggleGuideOnStartup(this.checked)">
+      <span>Show this guide on startup</span>
+    </label>
+
+    <button type="button" class="btn btn-gold" onclick="dismissQuickGuide()">GOT IT &mdash; START PUNCHING</button>
+  </div>
+</div>
+
+<header class="topbar">
+  <div class="brand-wrap">
+    <div class="shield-badge">BB</div>
+    <div style="min-width:0;">
+      <div class="brand-title">BROWNBOOK</div>
+      <div id="headerLocalSub" class="brand-sub">LOCAL 70 // NORCAL</div>
+    </div>
+  </div>
+  <div class="top-actions">
+    <button type="button" class="pill-btn guide-btn" onclick="openQuickGuide()">? GUIDE</button>
+    <button type="button" class="pill-btn" onclick="toggleCabMode()" id="cabModeBtn">DAY GLARE</button>
+  </div>
+</header>
+
+<main class="app-shell">
+
+  <!-- ==================== TAB 1: PUNCH ==================== -->
+  <section id="view-shift" class="view-section active">
+    <div class="fold-grid">
+      <div>
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">DIAD-6 SHIFT TERMINAL</span>
+            <span class="tag tag-gold">24-HR CLICK MODE</span>
+          </div>
+
+          <div class="diad-lcd mono">
+            <div class="lcd-row">
+              <div>
+                <div class="lcd-label">EXPECTED PAID CLICKS</div>
+                <div id="lcdNetClicks" class="lcd-big">0.00</div>
+              </div>
+              <div style="text-align:right;">
+                <div class="lcd-label">SHIFT GROSS PAY</div>
+                <div id="lcdGrossPay" class="lcd-big" style="color:#FFB500;">$0.00</div>
+              </div>
+            </div>
+            <div class="lcd-subgrid">
+              <div>
+                <div class="lcd-label">1.0x ST (8.00 GUAR)</div>
+                <div id="lcdStHrs" class="lcd-cell-val">0.00</div>
+              </div>
+              <div>
+                <div class="lcd-label">1.5x OT</div>
+                <div id="lcdOtHrs" class="lcd-cell-val" style="color:#FFB500;">0.00</div>
+              </div>
+              <div>
+                <div class="lcd-label">2.0x DOUBLE</div>
+                <div id="lcdDtHrs" class="lcd-cell-val" style="color:#39FF14;">0.00</div>
+              </div>
+            </div>
+            <div id="lcdWindowStrip" class="lcd-window-strip">
+              <span>8.00 ST: --.-- &rarr; --.--</span>
+              <span>1.5x OT STARTS: --.--</span>
+            </div>
+          </div>
+
+          <div id="liveShortageBanner" class="shortage-banner mono"></div>
+
+          <div class="rocker-group">
+            <div class="rocker-box">
+              <span class="rocker-lbl">BID SCHEDULE</span>
+              <div class="rocker-btns">
+                <button type="button" id="bidMonFri" class="rocker-btn active" onclick="setBidType('mon-fri')">MON&ndash;FRI</button>
+                <button type="button" id="bidTueSat" class="rocker-btn" onclick="setBidType('tue-sat')">TUE&ndash;SAT</button>
+              </div>
+            </div>
+            <div class="rocker-box">
+              <span class="rocker-lbl">UNPAID MEAL</span>
+              <div class="rocker-btns-3">
+                <button type="button" id="meal0" class="rocker-btn" onclick="setMealMins(0)">NONE<br>0.00</button>
+                <button type="button" id="meal30" class="rocker-btn active" onclick="setMealMins(30)">30 MIN<br>0.50</button>
+                <button type="button" id="meal60" class="rocker-btn" onclick="setMealMins(60)">60 MIN<br>1.00</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="rocker-box" style="margin-bottom:10px;">
+            <span class="rocker-lbl">START / ROUTE ASSIGNMENT STATUS</span>
+            <div class="rocker-btns">
+              <button type="button" id="lateOnTimeBtn" class="rocker-btn active" onclick="setLateCause('ontime')">ON TIME / REGULAR<br><span style="font-size:10px;opacity:0.85;">07.00&ndash;08.50 Window</span></button>
+              <button type="button" id="lateYouBtn" class="rocker-btn" onclick="setLateCause('you')">I SHOWED UP LATE<br><span style="font-size:10px;opacity:0.85;">8.00 ST From Actual</span></button>
+              <button type="button" id="lateCoBtn" class="rocker-btn" onclick="setLateCause('company')">CO. DELAYED (&gt;8.50)<br><span style="font-size:10px;opacity:0.85;">Anchored @ 8.50</span></button>
+              <button type="button" id="lateBidBtn" class="rocker-btn" onclick="setLateCause('bid_late')">BID / INVERSE LATE<br><span style="font-size:10px;opacity:0.85;">8.50&ndash;12.00 Cover</span></button>
+            </div>
+            <div id="attRuleNote" class="att-note mono">ON TIME / REGULAR: Guaranteed 8.00 ST from start; 1.5x OT after 8.00 worked hours.</div>
+          </div>
+
+          <div class="form-grid">
+            <div class="field">
+              <label>SHIFT DATE</label>
+              <input type="date" id="shiftDate" onchange="recalcLive()">
+            </div>
+            <div class="field">
+              <label>DAY TYPE OVERRIDE</label>
+              <select id="dayOverride" onchange="recalcLive()">
+                <option value="auto">Auto (Bid &amp; Date)</option>
+                <option value="reg">Scheduled Workday</option>
+                <option value="6th">6th Punch (1.5x)</option>
+                <option value="7th">7th / Off-Day (2.0x)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="field">
+              <label>START CAR (CLICK TIME)</label>
+              <div class="input-with-btn">
+                <input type="number" step="0.01" inputmode="decimal" id="startTime" placeholder="e.g. 7.00 or 9.50" oninput="recalcLive()" onchange="recalcLive()">
+                <button type="button" class="now-btn" onclick="stampPunchNow('startTime')">NOW</button>
+              </div>
+              <div id="startClockHelper" class="clock-helper mono">8.50 = 08:30 AM &bull; 17.00 = 05:00 PM</div>
+            </div>
+            <div class="field">
+              <label>DOCK DIAD (CLICK TIME)</label>
+              <div class="input-with-btn">
+                <input type="number" step="0.01" inputmode="decimal" id="endTime" placeholder="e.g. 21.15 or 21.53" oninput="recalcLive()" onchange="recalcLive()">
+                <button type="button" class="now-btn" onclick="stampPunchNow('endTime')">NOW</button>
+              </div>
+              <div id="endClockHelper" class="clock-helper mono">21.53 = 09:32 PM</div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>SECURITY CHECK POINT CLICKS (1.5x OT)</label>
+            <input type="number" step="0.01" inputmode="decimal" id="secClicksInput" value="0.00" placeholder="e.g. 0.02 or 0.03" oninput="recalcLive()" onchange="recalcLive()">
+          </div>
+
+          <div class="field">
+            <label>ROUTE / NOTES</label>
+            <input type="text" id="shiftNotes" placeholder="e.g. Late air, 9.5 list, no 2-hr notice">
+          </div>
+
+          <button type="button" class="btn btn-gold" onclick="saveShiftEntry()">SAVE SHIFT</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">CONTRACT RULE TRACE</span>
+            <span id="rule95Badge" class="tag tag-green">UNDER 9.5</span>
+          </div>
+          <div id="liveRuleTrace"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">UPSERS COMPARISON &amp; OCR</span>
+            <span class="tag tag-gold">SPLIT / PASTE</span>
+          </div>
+          <div class="form-grid-3">
+            <div class="field">
+              <label>UPS ST HRS</label>
+              <input type="number" step="0.01" inputmode="decimal" id="paidStInput" placeholder="8.00" oninput="onSplitPaidChange()">
+            </div>
+            <div class="field">
+              <label>DRV OT HRS</label>
+              <input type="number" step="0.01" inputmode="decimal" id="paidOtInput" placeholder="2.65" oninput="onSplitPaidChange()">
+            </div>
+            <div class="field">
+              <label>SEC OT HRS</label>
+              <input type="number" step="0.01" inputmode="decimal" id="paidSecInput" placeholder="0.03" oninput="onSplitPaidChange()">
+            </div>
+          </div>
+          <div class="field">
+            <label>TOTAL UPSERS PAID CLICKS (AUTO-SUM OR DIRECT)</label>
+            <input type="number" step="0.01" inputmode="decimal" id="paidClicksInput" placeholder="e.g. 10.68 or 11.73" oninput="recalcLive()" onchange="recalcLive()">
+          </div>
+          <div class="field">
+            <label>PASTE UPSERS TIMECARD TEXT</label>
+            <textarea id="upsersPasteBox" rows="2" placeholder="Paste row text like: SECURITY 0.03 GROUND 8.00 2.65"></textarea>
+          </div>
+          <div class="btn-row" style="margin-bottom:8px;">
+            <button type="button" class="btn btn-dark" onclick="parseUpsersText()">PARSE TEXT</button>
+            <button type="button" class="btn btn-gold" onclick="document.getElementById('ocrFileInput').click()">SCREENSHOT</button>
+          </div>
+          <input type="file" id="ocrFileInput" accept="image/*" style="display:none;" onchange="handleOcrFile(event)">
+          <div id="ocrStatus" class="mono" style="font-size:11px;color:var(--gold);">Upload screenshot or paste UPSers text to auto-fill ST/OT/Security.</div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">CLICKS &harr; MINUTES CONVERTER</span>
+            <span class="mono" style="font-size:11px;color:var(--gold);">0.01 = 36 SEC</span>
+          </div>
+          <div class="chip-row">
+            <button type="button" class="chip" onclick="setQuickConverterClicks(0.25)">0.25 (15m)</button>
+            <button type="button" class="chip" onclick="setQuickConverterClicks(0.50)">0.50 (30m)</button>
+            <button type="button" class="chip" onclick="setQuickConverterClicks(0.75)">0.75 (45m)</button>
+            <button type="button" class="chip" onclick="setQuickConverterClicks(1.00)">1.00 (60m)</button>
+          </div>
+          <div class="form-grid" style="margin-bottom:0;">
+            <div class="field">
+              <label>UPS CLICKS (0.00)</label>
+              <input type="number" step="0.01" inputmode="decimal" id="convClicks" value="0.50" oninput="convertClicksToMins()">
+            </div>
+            <div class="field">
+              <label>MINUTES</label>
+              <input type="number" inputmode="numeric" id="convMins" value="30" oninput="convertMinsToClicks()">
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 2: TIMECARD ==================== -->
+  <section id="view-log" class="view-section">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">WEEKLY TIMECARD SUMMARY</span>
+        <span id="week95Counter" class="tag tag-gold">9.5 DAYS: 0/3</span>
+      </div>
+      <div class="lcd-subgrid" style="margin-top:0;padding-top:0;border-top:none;">
+        <div>
+          <div class="lcd-label">TOTAL CLICKS</div>
+          <div id="wkTotalClicks" class="mono" style="font-size:17px;font-weight:900;">0.00</div>
+        </div>
+        <div>
+          <div class="lcd-label">ST / OT CLICKS</div>
+          <div id="wkStOtSplit" class="mono" style="font-size:15px;font-weight:900;">0.00 / 0.00</div>
+        </div>
+        <div>
+          <div class="lcd-label">EXPECTED GROSS</div>
+          <div id="wkTotalPay" class="mono" style="font-size:17px;font-weight:900;color:var(--gold);">$0.00</div>
+        </div>
+      </div>
+      <div class="ledger-line" style="margin-top:8px;padding-top:8px;border-top:1px dashed rgba(255,255,255,0.18);">
+        <span>VERIFIED PAYROLL SHORTAGES</span>
+        <strong id="wkShortagePay" class="mono" style="color:var(--lcd-red);font-size:15px;">$0.00</strong>
+      </div>
+    </div>
+    <div id="dayRowsList"></div>
+  </section>
+
+  <!-- ==================== TAB 3: PENALTIES ==================== -->
+  <section id="view-grievance" class="view-section">
+    <div class="fold-grid">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">ARTICLE 17 CURE CLOCK</span>
+          <span id="art17StatusTag" class="tag tag-gold">NOT STARTED</span>
+        </div>
+        <div class="adj-box" style="margin-top:0;margin-bottom:10px;">
+          <div>&bull; <strong>&lt; $50.00:</strong> Corrected on next weekly paycheck.</div>
+          <div>&bull; <strong>&ge; $50.00:</strong> 2-working-day cure window; if uncorrected, owes <strong>8-hr ST penalty (<span id="art17EightHrPreview">$376.32</span>)</strong>.</div>
+        </div>
+        <div id="art17LcdBox" class="diad-lcd mono">
+          <div class="lcd-row">
+            <div>
+              <div class="lcd-label">2-WORKDAY COUNTDOWN</div>
+              <div id="art17Countdown" class="lcd-big">--:--:--</div>
+            </div>
+            <div style="text-align:right;">
+              <div class="lcd-label">8-HR ST PENALTY</div>
+              <div id="art17PenaltyDollar" class="lcd-big" style="color:#FFB500;">$0.00</div>
+            </div>
+          </div>
+        </div>
+        <div class="field">
+          <label>SUPERVISOR NOTIFIED</label>
+          <input type="text" id="supName" placeholder="e.g. On-Road Sup Miller">
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-red" onclick="stampSupervisorNotice()">STAMP NOTIFIED</button>
+          <button type="button" class="btn btn-dark" onclick="resetArt17Clock()">RESET CLOCK</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">OPEN SHORTAGES &amp; PENALTIES</span>
+          <span id="totalOwedAllBadge" class="tag tag-red">$0.00 OWED</span>
+        </div>
+        <div style="margin-bottom:10px;">
+          <button type="button" class="btn btn-dark btn-sm" onclick="toggleSamplePenalty()">VIEW SAMPLE</button>
+        </div>
+        <div id="samplePenaltyBox" style="display:none;margin-bottom:10px;">
+          <div class="penalty-item eligible">
+            <div style="display:flex;justify-content:space-between;font-weight:900;">
+              <span>SAMPLE &bull; Co. Delayed Bid Route (1.00 OT)</span>
+              <span class="mono" style="color:var(--lcd-red);">$70.89</span>
+            </div>
+            <div style="font-size:11px;margin-top:3px;">ART. 17 &ge; $50.00 &mdash; If uncorrected after 2 working days, triggers 8-hr ST penalty.</div>
+          </div>
+        </div>
+        <div id="penaltyItemsList"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 4: ART. 37 ==================== -->
+  <section id="view-art37" class="view-section">
+    <div class="fold-grid">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">9.5 LIST WEEKLY TRACKER</span>
+          <span id="art37WeekBadge" class="tag tag-green">0 / 3 DAYS</span>
+        </div>
+        <p style="font-size:12px;margin-top:0;opacity:0.9;">
+          3+ regular workdays over <strong>9.50 worked clicks</strong> in a workweek triggers Article 37 grievance eligibility.
+        </p>
+        <div id="art37Over95List"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">8-HOUR REQUEST LOG (2.0x DT)</span>
+          <span class="tag tag-gold">3-DAY NOTICE</span>
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label>REQUEST DATE</label>
+            <input type="date" id="req8Date">
+          </div>
+          <div class="field">
+            <label>ACTUAL CLICKS WORKED</label>
+            <input type="number" step="0.01" inputmode="decimal" id="req8Clicks" placeholder="e.g. 9.20">
+          </div>
+        </div>
+        <label class="check-row" for="req8NoticeCheck">
+          <input type="checkbox" id="req8NoticeCheck" checked>
+          <span>3-day advance written notice submitted</span>
+        </label>
+        <label class="check-row" for="req8OnePmCheck">
+          <input type="checkbox" id="req8OnePmCheck">
+          <span>1:00 PM day-of adjustment check-in done</span>
+        </label>
+        <label class="check-row" for="req8ViolatedCheck">
+          <input type="checkbox" id="req8ViolatedCheck">
+          <span>Violated? (+2.00 hrs @ 2.0x DT = <span id="req8PenPreview">$189.04</span>)</span>
+        </label>
+        <button type="button" class="btn btn-gold" onclick="add8HrRequest()">LOG 8-HOUR REQUEST</button>
+        <div id="req8List" style="margin-top:10px;"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 5: SUPS (ART. 3, SEC. 7) ==================== -->
+  <section id="view-sups" class="view-section">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">ART. 3, SEC. 7 &mdash; SUPERVISORS WORKING</span>
+        <span id="supRepeatBadge" class="tag tag-gold">0 REPEAT (3+)</span>
+      </div>
+      <div class="lcd-subgrid" style="margin-top:0;padding-top:0;border-top:none;">
+        <div>
+          <div class="lcd-label">TOTAL LOGS</div>
+          <div id="supTotalLogs" class="mono" style="font-size:17px;font-weight:900;">0</div>
+        </div>
+        <div>
+          <div class="lcd-label">REPEAT (3+)</div>
+          <div id="supRepeatCount" class="mono" style="font-size:17px;font-weight:900;color:var(--lcd-red);">0</div>
+        </div>
+        <div>
+          <div class="lcd-label">EST. PENALTY</div>
+          <div id="supTotalPenalty" class="mono" style="font-size:17px;font-weight:900;color:var(--gold);">$0.00</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="fold-grid">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">LOG SUPERVISOR WORKING (5 Ws)</span>
+          <span class="tag tag-red">2.0x / 4.0x</span>
+        </div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label>SUPERVISOR NAME *</label>
+            <input type="text" id="supWorkName" placeholder="e.g. John Smith" oninput="updateSupLivePreview()">
+          </div>
+          <div class="field">
+            <label>ID / BADGE #</label>
+            <input type="text" id="supWorkBadge" placeholder="e.g. #4821">
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label>DATE</label>
+            <input type="date" id="supWorkDate">
+          </div>
+          <div class="field">
+            <label>AREA / BELT / ROUTE</label>
+            <input type="text" id="supWorkArea" placeholder="e.g. Belt 4 / Route 21B">
+          </div>
+        </div>
+
+        <div class="field">
+          <label>TASK PERFORMED</label>
+          <select id="supWorkTask">
+            <option value="Preload">Preload</option>
+            <option value="Loading">Loading</option>
+            <option value="Unloading">Unloading</option>
+            <option value="Sorting">Sorting</option>
+            <option value="Driving / Delivering">Driving / Delivering</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label>START CLICK</label>
+            <div class="input-with-btn">
+              <input type="number" step="0.01" inputmode="decimal" id="supWorkStart" placeholder="e.g. 8.50" oninput="updateSupLivePreview()">
+              <button type="button" class="now-btn" onclick="stampSupNow('supWorkStart')">NOW</button>
+            </div>
+          </div>
+          <div class="field">
+            <label>END CLICK</label>
+            <div class="input-with-btn">
+              <input type="number" step="0.01" inputmode="decimal" id="supWorkEnd" placeholder="e.g. 9.00" oninput="updateSupLivePreview()">
+              <button type="button" class="now-btn" onclick="stampSupNow('supWorkEnd')">NOW</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="supLivePreview" class="adj-box mono" style="margin-top:0;margin-bottom:10px;">
+          Duration: <strong>0.00 clks</strong> &bull; Next Offense: <strong>#1 (2.0x)</strong> &bull; Est: <strong>$0.00</strong>
+        </div>
+
+        <div class="field">
+          <label>WITNESS NAME(S)</label>
+          <input type="text" id="supWorkWitness" placeholder="e.g. M. Lopez, T. Davis">
+        </div>
+
+        <label class="check-row" for="supWorkSpokenCheck">
+          <input type="checkbox" id="supWorkSpokenCheck">
+          <span>Spoken to supervisor / requested bargaining-unit worker?</span>
+        </label>
+
+        <div class="field">
+          <label>SUPERVISOR RESPONSE / NOTES</label>
+          <textarea id="supWorkNotes" rows="2" placeholder="What did they say? Any photos or package counts?"></textarea>
+        </div>
+
+        <button type="button" class="btn btn-gold" onclick="saveSupViolation()">SAVE VIOLATION LOG</button>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">SAVED VIOLATIONS</span>
+          <span class="tag tag-gold">AUTO-ESCALATES</span>
+        </div>
+        <div id="supViolationsList"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 6: LOCAL/COLA ==================== -->
+  <section id="view-local" class="view-section">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">LOCAL / SUPPLEMENT &amp; RATES</span>
+        <span class="tag tag-green">LIVE HEADER</span>
+      </div>
+      <div class="form-grid">
+        <div class="field">
+          <label>LOCAL NUMBER</label>
+          <input type="text" id="localNumberInput" value="70" placeholder="e.g. 70, 705, 396" oninput="saveRateSettings()" onchange="saveRateSettings()">
+        </div>
+        <div class="field">
+          <label>REGION / SUPPLEMENT</label>
+          <input type="text" id="regionSupplementInput" value="NORCAL" placeholder="e.g. NORCAL, CHICAGO, WESTERN" oninput="saveRateSettings()" onchange="saveRateSettings()">
+        </div>
+      </div>
+      <div class="form-grid-3">
+        <div class="field">
+          <label>BASE RATE ($/HR)</label>
+          <input type="number" step="0.01" inputmode="decimal" id="baseRateInput" value="47.04" oninput="saveRateSettings()" onchange="saveRateSettings()">
+        </div>
+        <div class="field">
+          <label>COLA (+$/HR)</label>
+          <input type="number" step="0.01" inputmode="decimal" id="colaRateInput" value="0.22" oninput="saveRateSettings()" onchange="saveRateSettings()">
+        </div>
+        <div class="field">
+          <label>START CUTOFF</label>
+          <input type="number" step="0.01" inputmode="decimal" id="guarStartInput" value="8.50" oninput="saveRateSettings()" onchange="saveRateSettings()">
+        </div>
+      </div>
+      <div class="adj-box mono" id="multTableReadout"></div>
+
+      <div style="margin-top:12px;">
+        <button type="button" class="btn btn-red" onclick="promptClearAllLogs()">CLEAR ALL LOGS</button>
+        <div id="clearConfirmBar" class="confirm-bar">
+          <div style="font-size:12px;font-weight:900;margin-bottom:8px;">WIPE ALL SAVED SHIFTS, ART. 37 &amp; PENALTY LOGS?</div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-red" style="padding:8px;" onclick="confirmClearAllLogs()">YES, WIPE ALL</button>
+            <button type="button" class="btn btn-dark" style="padding:8px;" onclick="cancelClearAllLogs()">CANCEL</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<nav class="bottom-nav">
+  <button type="button" class="nav-btn active" id="nav-shift" onclick="switchTab('shift')">
+    <span class="nav-icon">&#9201;</span>
+    <span>PUNCH</span>
+  </button>
+  <button type="button" class="nav-btn" id="nav-log" onclick="switchTab('log')">
+    <span class="nav-icon">&#128203;</span>
+    <span>TIMECARD</span>
+  </button>
+  <button type="button" class="nav-btn" id="nav-grievance" onclick="switchTab('grievance')">
+    <span class="nav-icon">&#9878;</span>
+    <span>PENALTIES</span>
+  </button>
+  <button type="button" class="nav-btn" id="nav-art37" onclick="switchTab('art37')">
+    <span class="nav-icon">&#9888;</span>
+    <span>ART. 37</span>
+  </button>
+  <button type="button" class="nav-btn" id="nav-sups" onclick="switchTab('sups')">
+    <span class="nav-icon">&#128119;</span>
+    <span>SUPS</span>
+  </button>
+  <button type="button" class="nav-btn" id="nav-local" onclick="switchTab('local')">
+    <span class="nav-icon">&#9881;</span>
+    <span>LOCAL/COLA</span>
+  </button>
+</nav>
+
+<script>
+  var STORAGE_KEY = "brownbook_v16_clean";
+
+  function createCleanState() {
+    return {
+      cabDay: false,
+      showGuideOnStartup: true,
+      hasSeenGuideOnce: false,
+      localNumber: "70",
+      regionSupplement: "NORCAL",
+      bidType: "mon-fri",
+      mealMins: 30,
+      lateCause: "ontime",
+      baseRate: 47.04,
+      colaRate: 0.22,
+      guarStart: 8.50,
+      supNotice: null,
+      shifts: [],
+      req8Logs: [],
+      supLogs: [],
+      curedShiftIds: {}
+    };
+  }
+
+  var state = createCleanState();
+
+  function loadSavedState() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") {
+          var base = createCleanState();
+          for (var k in parsed) {
+            if (Object.prototype.hasOwnProperty.call(parsed, k)) {
+              base[k] = parsed[k];
+            }
+          }
+          state = base;
+        }
+      }
+    } catch (e) {
+      state = createCleanState();
+    }
+  }
+
+  function persistState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {}
+  }
+
+  function showToast(msg) {
+    var el = document.getElementById("toast");
+    el.textContent = msg;
+    el.style.display = "block";
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(function() {
+      el.style.display = "none";
+    }, 2500);
+  }
+
+  function getHeaderSubtitle() {
+    var num = String(state.localNumber || "70").replace(/^\s+|\s+$/g, "");
+    var reg = String(state.regionSupplement || "NORCAL").replace(/^\s+|\s+$/g, "");
+    if (!num) num = "70";
+    if (!reg) reg = "NORCAL";
+    return ("LOCAL " + num + " // " + reg).toUpperCase();
+  }
+
+  /* ==================== QUICK-START GUIDE MODAL ==================== */
+  function openQuickGuide() {
+    var chk = document.getElementById("showGuideStartupCheck");
+    if (chk) chk.checked = !!state.showGuideOnStartup;
+    document.getElementById("guideModalBackdrop").classList.add("open");
+  }
+
+  function closeQuickGuide() {
+    document.getElementById("guideModalBackdrop").classList.remove("open");
+    state.hasSeenGuideOnce = true;
+    persistState();
+  }
+
+  function dismissQuickGuide() {
+    var chk = document.getElementById("showGuideStartupCheck");
+    if (chk) state.showGuideOnStartup = !!chk.checked;
+    state.hasSeenGuideOnce = true;
+    persistState();
+    document.getElementById("guideModalBackdrop").classList.remove("open");
+  }
+
+  function toggleGuideOnStartup(isChecked) {
+    state.showGuideOnStartup = !!isChecked;
+    persistState();
+  }
+
+  function handleGuideBackdropClick(evt) {
+    if (evt.target && evt.target.id === "guideModalBackdrop") {
+      closeQuickGuide();
+    }
+  }
+
+  document.addEventListener("keydown", function(evt) {
+    if (evt.key === "Escape" || evt.keyCode === 27) {
+      var backdrop = document.getElementById("guideModalBackdrop");
+      if (backdrop && backdrop.classList.contains("open")) {
+        closeQuickGuide();
+      }
+    }
+  });
+
+  /* ==================== MATH & HELPERS ==================== */
+  function getEffectiveRate() {
+    return Number(state.baseRate || 0) + Number(state.colaRate || 0);
+  }
+
+  function fmtMoney(val) {
+    return "$" + (Math.round(val * 100) / 100).toFixed(2);
+  }
+
+  function parseClick(val) {
+    if (val === null || val === undefined || val === "") return null;
+    var n = parseFloat(val);
+    return isNaN(n) ? null : Math.round(n * 100) / 100;
+  }
+
+  function clickToClock12h(val) {
+    var n = parseClick(val);
+    if (n === null) return "--:--";
+    var wrapped = ((n % 24) + 24) % 24;
+    var totalMins = Math.round(wrapped * 60);
+    var hh24 = Math.floor(totalMins / 60) % 24;
+    var mm = totalMins % 60;
+    var ampm = hh24 >= 12 ? "PM" : "AM";
+    var hh12 = hh24 % 12;
+    if (hh12 === 0) hh12 = 12;
+    return (hh12 < 10 ? "0" : "") + hh12 + ":" + (mm < 10 ? "0" : "") + mm + " " + ampm;
+  }
+
+  function getDow(dateStr) {
+    if (!dateStr) return "DAY";
+    var p = dateStr.split("-");
+    var d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+    return ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"][d.getDay()];
+  }
+
+  function stampPunchNow(id) {
+    var now = new Date();
+    var dec = now.getHours() + (now.getMinutes() / 60);
+    var str = (Math.round(dec * 100) / 100).toFixed(2);
+    document.getElementById(id).value = str;
+    recalcLive();
+    showToast("STAMPED " + str + " (" + clickToClock12h(str) + ")");
+  }
+
+  function setBidType(val) {
+    state.bidType = val;
+    document.getElementById("bidMonFri").classList.toggle("active", val === "mon-fri");
+    document.getElementById("bidTueSat").classList.toggle("active", val === "tue-sat");
+    recalcLive();
+  }
+
+  function setMealMins(val) {
+    state.mealMins = val;
+    document.getElementById("meal0").classList.toggle("active", val === 0);
+    document.getElementById("meal30").classList.toggle("active", val === 30);
+    document.getElementById("meal60").classList.toggle("active", val === 60);
+    recalcLive();
+  }
+
+  function setLateCause(val) {
+    state.lateCause = val;
+    recalcLive();
+  }
+
+  function getLateModeLabel(mode) {
+    if (mode === "you") return "YOU LATE";
+    if (mode === "company") return "CO. DELAYED";
+    if (mode === "bid_late") return "BID LATE";
+    return "ON TIME";
+  }
+
+  function onSplitPaidChange() {
+    var st = parseFloat(document.getElementById("paidStInput").value || "0") || 0;
+    var ot = parseFloat(document.getElementById("paidOtInput").value || "0") || 0;
+    var sec = parseFloat(document.getElementById("paidSecInput").value || "0") || 0;
+    var sum = Math.round((st + ot + sec) * 100) / 100;
+    if (sum > 0) {
+      document.getElementById("paidClicksInput").value = sum.toFixed(2);
+    }
+    recalcLive();
+  }
+
+  function calculateShift(shift) {
+    var eff = getEffectiveRate();
+    var s = parseClick(shift.start);
+    var e = parseClick(shift.end);
+    var dow = getDow(shift.date);
+    if (s === null || e === null) {
+      return {
+        paidTotalClicks: 0, stClicks: 0, driverOtClicks: 0, secClicks: 0, otClicks: 0, dtClicks: 0,
+        stPay: 0, driverOtPay: 0, secOtPay: 0, dtPay: 0, grossPay: 0, paidPay: 0, diffPay: 0,
+        stAnchorStart: null, otStartClick: null, companyLateBonusClicks: 0,
+        art17Tier: "none", mode: "reg", dow: dow, notes: []
+      };
+    }
+
+    var adjEnd = e < s ? e + 24.00 : e;
+    var mealClicks = Math.round((Number(shift.mealMins || 0) / 60) * 100) / 100;
+    var driverClicks = Math.max(0, Math.round(((adjEnd - s) - mealClicks) * 100) / 100);
+    var secClicks = Math.max(0, Math.round(Number(shift.secClicks || 0) * 100) / 100);
+    var netClicks = Math.round((driverClicks + secClicks) * 100) / 100;
+
+    var mode = shift.dayOverride || "auto";
+    if (mode === "auto") {
+      if (shift.bidType === "tue-sat" && (dow === "MON" || dow === "SUN")) mode = "7th";
+      else if (shift.bidType === "mon-fri" && dow === "SAT") mode = "6th";
+      else if (shift.bidType === "mon-fri" && dow === "SUN") mode = "7th";
+      else mode = "reg";
+    }
+
+    var guar = Number(state.guarStart || 8.50);
+    var stAnchorStart = s;
+    var otStartClick = Math.round((s + 8.00 + mealClicks) * 100) / 100;
+    var stClicks = 0, driverOtClicks = 0, dtClicks = 0, companyLateBonusClicks = 0;
+    var stPay = 0, driverOtPay = 0, secOtPay = 0, dtPay = 0, grossPay = 0;
+    var notes = [];
+
+    if (mode === "7th") {
+      dtClicks = netClicks;
+      dtPay = Math.round(netClicks * eff * 2.0 * 100) / 100;
+      grossPay = dtPay;
+      notes.push("7th / Off-Day Punch (" + dow + "): All " + netClicks.toFixed(2) + " clks @ 2.0x DT (" + fmtMoney(eff * 2.0) + "/hr).");
+    } else if (mode === "6th") {
+      driverOtClicks = driverClicks;
+      driverOtPay = Math.round(driverClicks * eff * 1.5 * 100) / 100;
+      secOtPay = Math.round(secClicks * eff * 1.5 * 100) / 100;
+      grossPay = Math.round((driverOtPay + secOtPay) * 100) / 100;
+      notes.push("6th Punch (" + dow + "): All " + netClicks.toFixed(2) + " clks @ 1.5x OT (" + fmtMoney(eff * 1.5) + "/hr).");
+    } else {
+      stClicks = 8.00;
+      if (shift.lateCause === "you") {
+        stAnchorStart = s;
+        otStartClick = Math.round((s + 8.00 + mealClicks) * 100) / 100;
+        driverOtClicks = Math.max(0, Math.round((driverClicks - 8.00) * 100) / 100);
+        notes.push("I Showed Up Late (YOU): 8.00 ST anchored at actual start " + s.toFixed(2) + " (never drops to 7.70); OT cutoff bypassed.");
+      } else if (shift.lateCause === "company" && s > guar) {
+        stAnchorStart = guar;
+        otStartClick = Math.round((guar + 8.00 + mealClicks) * 100) / 100;
+        companyLateBonusClicks = Math.round((s - guar) * 100) / 100;
+        var effDriver = Math.max(0, Math.round(((adjEnd - guar) - mealClicks) * 100) / 100);
+        driverOtClicks = Math.max(0, Math.round((effDriver - 8.00) * 100) / 100);
+        notes.push("Company Delayed Bid Route: Anchored at " + guar.toFixed(2) + " (" + clickToClock12h(guar) + ") [+" + companyLateBonusClicks.toFixed(2) + " clks]. 1.5x OT starts at " + otStartClick.toFixed(2) + " (" + clickToClock12h(otStartClick) + ").");
+      } else if (shift.lateCause === "bid_late") {
+        stAnchorStart = s;
+        otStartClick = Math.round((s + 8.00 + mealClicks) * 100) / 100;
+        driverOtClicks = Math.max(0, Math.round((driverClicks - 8.00) * 100) / 100);
+        notes.push("Bid / Inverse Late Start: 8.00 ST from scheduled/actual start " + s.toFixed(2) + " (no forced-delay bonus).");
+      } else {
+        stAnchorStart = s;
+        otStartClick = Math.round((s + 8.00 + mealClicks) * 100) / 100;
+        driverOtClicks = Math.max(0, Math.round((driverClicks - 8.00) * 100) / 100);
+        notes.push("On Time / Regular: 8.00 ST window " + s.toFixed(2) + " -> " + otStartClick.toFixed(2) + " (" + clickToClock12h(otStartClick) + ").");
+      }
+
+      stPay = Math.round(stClicks * eff * 100) / 100;
+      driverOtPay = Math.round(driverOtClicks * eff * 1.5 * 100) / 100;
+      secOtPay = Math.round(secClicks * eff * 1.5 * 100) / 100;
+      grossPay = Math.round((stPay + driverOtPay + secOtPay) * 100) / 100;
+    }
+
+    var otClicks = mode === "7th" ? 0 : Math.round((driverOtClicks + secClicks) * 100) / 100;
+    var paidTotalClicks = Math.round((stClicks + otClicks + dtClicks) * 100) / 100;
+
+    var paidPay = grossPay, diffPay = 0, art17Tier = "none";
+    if (shift.paidClicks !== "" && shift.paidClicks !== null && !isNaN(Number(shift.paidClicks))) {
+      var pc = Number(shift.paidClicks);
+      var pSt = Math.min(8.00, pc);
+      var pOt = Math.max(0, pc - 8.00);
+      paidPay = Math.round(((pSt * eff) + (pOt * eff * 1.5)) * 100) / 100;
+      diffPay = Math.round((grossPay - paidPay) * 100) / 100;
+      if (diffPay > 0.01) {
+        art17Tier = diffPay >= 50.00 ? "major_50_plus" : "under_50";
+      }
+    }
+
+    return {
+      paidTotalClicks: paidTotalClicks, stClicks: stClicks, driverOtClicks: driverOtClicks,
+      secClicks: secClicks, otClicks: otClicks, dtClicks: dtClicks,
+      stPay: stPay, driverOtPay: driverOtPay, secOtPay: secOtPay, dtPay: dtPay,
+      grossPay: grossPay, paidPay: paidPay, diffPay: diffPay,
+      stAnchorStart: stAnchorStart, otStartClick: otStartClick,
+      companyLateBonusClicks: companyLateBonusClicks,
+      art17Tier: art17Tier, mode: mode, dow: dow, notes: notes
+    };
+  }
+
+  function recalcLive() {
+    var mode = state.lateCause;
+    document.getElementById("lateOnTimeBtn").classList.toggle("active", mode === "ontime");
+    document.getElementById("lateYouBtn").classList.toggle("active", mode === "you");
+    document.getElementById("lateCoBtn").classList.toggle("active", mode === "company");
+    document.getElementById("lateBidBtn").classList.toggle("active", mode === "bid_late");
+
+    var sRaw = document.getElementById("startTime").value;
+    var eRaw = document.getElementById("endTime").value;
+    document.getElementById("startClockHelper").textContent = sRaw !== "" ? (sRaw + " = " + clickToClock12h(sRaw)) : "8.50 = 08:30 AM \u2022 17.00 = 05:00 PM";
+    document.getElementById("endClockHelper").textContent = eRaw !== "" ? (eRaw + " = " + clickToClock12h(eRaw)) : "21.53 = 09:32 PM";
+
+    var guar = Number(state.guarStart || 8.50);
+    var mealClk = (state.mealMins / 60).toFixed(2);
+    var coOt = (guar + 8 + (state.mealMins / 60)).toFixed(2);
+    var noteEl = document.getElementById("attRuleNote");
+    if (mode === "you") noteEl.textContent = "I SHOWED UP LATE (YOU): 8.00 ST from actual punch; " + guar.toFixed(2) + " OT cutoff bypassed.";
+    else if (mode === "company") noteEl.textContent = "CO. DELAYED (>" + guar.toFixed(2) + "): 8.00 ST anchored at " + guar.toFixed(2) + " -> " + coOt + " (" + clickToClock12h(coOt) + ", incl. " + mealClk + " meal).";
+    else if (mode === "bid_late") noteEl.textContent = "BID / INVERSE LATE (8.50-12.00): 8.00 ST from scheduled/actual start; no forced-delay bonus.";
+    else noteEl.textContent = "ON TIME / REGULAR: Guaranteed 8.00 ST from start; 1.5x OT after 8.00 worked hours.";
+
+    var shift = {
+      date: document.getElementById("shiftDate").value || "2026-12-16",
+      start: sRaw,
+      end: eRaw,
+      mealMins: state.mealMins,
+      bidType: state.bidType,
+      dayOverride: document.getElementById("dayOverride").value,
+      lateCause: state.lateCause,
+      secClicks: document.getElementById("secClicksInput").value,
+      paidClicks: document.getElementById("paidClicksInput").value
+    };
+    var res = calculateShift(shift);
+
+    document.getElementById("lcdNetClicks").textContent = res.paidTotalClicks.toFixed(2);
+    document.getElementById("lcdGrossPay").textContent = fmtMoney(res.grossPay);
+    document.getElementById("lcdStHrs").textContent = res.stClicks.toFixed(2);
+    document.getElementById("lcdOtHrs").textContent = res.otClicks.toFixed(2);
+    document.getElementById("lcdDtHrs").textContent = res.dtClicks.toFixed(2);
+
+    var strip = document.getElementById("lcdWindowStrip");
+    if (res.stAnchorStart !== null && res.mode === "reg") {
+      strip.innerHTML = "<span>8.00 ST: " + res.stAnchorStart.toFixed(2) + " &rarr; " + res.otStartClick.toFixed(2) + "</span><span style='color:#39FF14;'>1.5x OT: " + res.otStartClick.toFixed(2) + " (" + clickToClock12h(res.otStartClick) + ")</span>";
+    } else {
+      strip.innerHTML = "<span>8.00 ST: --.-- &rarr; --.--</span><span>1.5x OT STARTS: --.--</span>";
+    }
+
+    var banner = document.getElementById("liveShortageBanner");
+    if (res.diffPay > 0.01) {
+      banner.style.display = "block";
+      banner.textContent = "SHORTAGE DETECTED: -" + fmtMoney(res.diffPay) + " (" + (res.art17Tier === "major_50_plus" ? "ART. 17 >= $50.00 — 2-DAY CURE" : "ART. 17 < $50.00 — NEXT CHECK") + ")";
+    } else {
+      banner.style.display = "none";
+    }
+
+    var badge95 = document.getElementById("rule95Badge");
+    if (res.paidTotalClicks > 9.50 && res.mode === "reg") {
+      badge95.textContent = "OVER 9.5 (" + res.paidTotalClicks.toFixed(2) + ")";
+      badge95.className = "tag tag-red";
+    } else {
+      badge95.textContent = "UNDER 9.5";
+      badge95.className = "tag tag-green";
+    }
+
+    var html = "";
+    html += "<div class='ledger-line'><span>Ground Driver 1.0x ST (" + res.stClicks.toFixed(2) + ")</span><strong class='mono'>" + fmtMoney(res.stPay) + "</strong></div>";
+    if (res.driverOtClicks > 0) html += "<div class='ledger-line'><span>Ground Driver 1.5x OT (" + res.driverOtClicks.toFixed(2) + ")</span><strong class='mono' style='color:var(--gold);'>" + fmtMoney(res.driverOtPay) + "</strong></div>";
+    if (res.secClicks > 0) html += "<div class='ledger-line'><span>Security Check Point 1.5x (" + res.secClicks.toFixed(2) + ")</span><strong class='mono' style='color:var(--gold);'>" + fmtMoney(res.secOtPay) + "</strong></div>";
+    if (res.dtClicks > 0) html += "<div class='ledger-line'><span>2.0x Double Time (" + res.dtClicks.toFixed(2) + ")</span><strong class='mono' style='color:var(--lcd-green);'>" + fmtMoney(res.dtPay) + "</strong></div>";
+    html += "<div class='ledger-line'><span>Expected Gross</span><strong class='mono' style='color:var(--gold);'>" + fmtMoney(res.grossPay) + "</strong></div>";
+    if (res.diffPay > 0.01) {
+      var lbl = res.art17Tier === "major_50_plus" ? "ART. 17 >= $50 (2-DAY CURE)" : "ART. 17 < $50 (NEXT CHECK)";
+      html += "<div class='ledger-line'><span>Shortage vs UPSers</span><strong class='mono' style='color:var(--lcd-red);'>-" + fmtMoney(res.diffPay) + " (" + lbl + ")</strong></div>";
+    }
+    if (res.notes.length) {
+      html += "<div class='adj-box'>" + res.notes.map(function(n) { return "&bull; " + n; }).join("<br>") + "</div>";
+    }
+    document.getElementById("liveRuleTrace").innerHTML = html;
+  }
+
+  function saveShiftEntry() {
+    var s = document.getElementById("startTime").value;
+    var e = document.getElementById("endTime").value;
+    if (s === "" || e === "") {
+      showToast("ENTER START & END CLICKS FIRST");
+      return;
+    }
+    state.shifts.unshift({
+      id: "s_" + Date.now(),
+      date: document.getElementById("shiftDate").value || "2026-12-16",
+      start: s,
+      end: e,
+      mealMins: state.mealMins,
+      bidType: state.bidType,
+      dayOverride: document.getElementById("dayOverride").value,
+      lateCause: state.lateCause,
+      secClicks: Number(document.getElementById("secClicksInput").value || 0),
+      paidClicks: document.getElementById("paidClicksInput").value,
+      notes: document.getElementById("shiftNotes").value
+    });
+    persistState();
+    refreshAll();
+    showToast("SHIFT SAVED");
+    switchTab("log");
+  }
+
+  function deleteShift(id) {
+    var next = [];
+    for (var i = 0; i < state.shifts.length; i++) {
+      if (state.shifts[i].id !== id) next.push(state.shifts[i]);
+    }
+    state.shifts = next;
+    delete state.curedShiftIds[id];
+    persistState();
+    refreshAll();
+    showToast("SHIFT DELETED");
+  }
+
+  function parseUpsersText() {
+    var txt = (document.getElementById("upsersPasteBox").value || "").toUpperCase();
+    var nums = txt.match(/\d+\.\d{2}/g);
+    if (!nums || !nums.length) {
+      document.getElementById("ocrStatus").textContent = "No decimal clicks found (expected format like 0.03, 8.00, 2.65).";
+      return;
+    }
+    var sec = 0;
+    var secMatch = txt.match(/SECURITY[^\d]*(\d+\.\d{2})/);
+    if (secMatch) sec = parseFloat(secMatch[1]);
+    var maxTotal = 0;
+    for (var i = 0; i < nums.length; i++) {
+      var val = parseFloat(nums[i]);
+      if (val >= 5 && val <= 20 && val > maxTotal) maxTotal = val;
+    }
+    if (sec > 0) {
+      document.getElementById("secClicksInput").value = sec.toFixed(2);
+      document.getElementById("paidSecInput").value = sec.toFixed(2);
+    }
+    if (maxTotal > 0) document.getElementById("paidClicksInput").value = maxTotal.toFixed(2);
+    recalcLive();
+    document.getElementById("ocrStatus").textContent = "Parsed: Security=" + sec.toFixed(2) + " • Paid=" + maxTotal.toFixed(2);
+    showToast("PARSED UPSERS TEXT");
+  }
+
+  function handleOcrFile(evt) {
+    var file = evt.target.files && evt.target.files[0];
+    if (!file) return;
+    document.getElementById("ocrStatus").textContent = "Screenshot selected: " + file.name + " (use manual paste or split fields offline).";
+    showToast("SCREENSHOT LOADED");
+  }
+
+  function setQuickConverterClicks(clk) {
+    document.getElementById("convClicks").value = Number(clk).toFixed(2);
+    document.getElementById("convMins").value = Math.round(Number(clk) * 60);
+  }
+
+  function convertClicksToMins() {
+    var c = parseFloat(document.getElementById("convClicks").value);
+    if (!isNaN(c)) document.getElementById("convMins").value = Math.round(c * 60);
+  }
+
+  function convertMinsToClicks() {
+    var m = parseFloat(document.getElementById("convMins").value);
+    if (!isNaN(m)) document.getElementById("convClicks").value = (Math.round((m / 60) * 100) / 100).toFixed(2);
+  }
+
+  function add8HrRequest() {
+    var dt = document.getElementById("req8Date").value || "2026-12-16";
+    var clks = Number(document.getElementById("req8Clicks").value || 0);
+    var noticeOk = document.getElementById("req8NoticeCheck").checked;
+    var onePmOk = document.getElementById("req8OnePmCheck").checked;
+    var violated = document.getElementById("req8ViolatedCheck").checked;
+    var pen = violated ? Math.round(2 * getEffectiveRate() * 2 * 100) / 100 : 0;
+    state.req8Logs.unshift({
+      id: "r_" + Date.now(), date: dt, clicks: clks,
+      noticeOk: noticeOk, onePmOk: onePmOk, violated: violated, penalty: pen
+    });
+    persistState();
+    renderArt37();
+    showToast(violated ? "VIOLATION LOGGED (+" + fmtMoney(pen) + ")" : "8-HR REQUEST LOGGED");
+  }
+
+  function renderArt37() {
+    var eff = getEffectiveRate();
+    document.getElementById("req8PenPreview").textContent = fmtMoney(2 * eff * 2);
+    var over = 0;
+    var overHtml = "";
+    for (var i = 0; i < state.shifts.length; i++) {
+      var s = state.shifts[i];
+      var res = calculateShift(s);
+      if (res.mode === "reg" && res.paidTotalClicks > 9.50) {
+        over++;
+        overHtml += "<div class='ledger-line'><span>" + s.date + " (" + res.dow + ")</span><strong class='mono' style='color:var(--lcd-red);'>" + res.paidTotalClicks.toFixed(2) + " clks</strong></div>";
+      }
+    }
+    var badge = document.getElementById("art37WeekBadge");
+    badge.textContent = over + " / 3 DAYS";
+    badge.className = over >= 3 ? "tag tag-red" : "tag tag-green";
+    document.getElementById("art37Over95List").innerHTML = overHtml || "<div style='font-size:12px;opacity:0.85;'>No shifts over 9.50 clicks logged this week.</div>";
+
+    var reqHtml = "";
+    for (var j = 0; j < state.req8Logs.length; j++) {
+      var r = state.req8Logs[j];
+      reqHtml += "<div class='ledger-line'><span>" + r.date + " (" + r.clicks.toFixed(2) + " clks)</span><strong class='mono' style='color:" + (r.violated ? "var(--lcd-red)" : "var(--lcd-green)") + ";'>" + (r.violated ? "VIOL +" + fmtMoney(r.penalty) : "HONORED") + "</strong></div>";
+    }
+    document.getElementById("req8List").innerHTML = reqHtml;
+  }
+
+  function renderWeekLog() {
+    var html = "", totClk = 0, totSt = 0, totOt = 0, totPay = 0, totShort = 0, over95 = 0;
+    for (var i = 0; i < state.shifts.length; i++) {
+      var s = state.shifts[i];
+      var res = calculateShift(s);
+      totClk += res.paidTotalClicks;
+      totSt += res.stClicks;
+      totOt += res.otClicks + res.dtClicks;
+      totPay += res.grossPay;
+      if (res.diffPay > 0.01) totShort += res.diffPay;
+      if (res.mode === "reg" && res.paidTotalClicks > 9.50) over95++;
+      html += "<div class='day-row " + (res.diffPay > 0.01 ? "flagged" : "") + "'>"
+        + "<div style='display:flex;justify-content:space-between;align-items:center;gap:8px;'>"
+        + "<div><strong>" + res.dow + " &bull; " + s.date + "</strong> <span class='tag tag-gold'>" + getLateModeLabel(s.lateCause) + "</span>"
+        + "<div class='mono' style='font-size:12px;opacity:0.85;'>" + s.start + " &rarr; " + s.end + " &bull; Meal " + s.mealMins + "m (" + res.paidTotalClicks.toFixed(2) + " clks)</div></div>"
+        + "<div style='text-align:right;'><strong class='mono'>" + fmtMoney(res.grossPay) + "</strong>"
+        + "<div>" + (res.diffPay > 0.01 ? "<span class='tag tag-red'>SHORT " + fmtMoney(res.diffPay) + "</span>" : "<span class='tag tag-green'>OK</span>") + "</div></div></div>"
+        + "<div style='display:flex;justify-content:flex-end;'><button type='button' class='btn btn-dark btn-sm' onclick=\"deleteShift('" + s.id + "')\">DELETE</button></div>"
+        + "</div>";
+    }
+    document.getElementById("dayRowsList").innerHTML = html || "<div class='card' style='text-align:center;opacity:0.85;'>No shifts saved yet.</div>";
+    document.getElementById("wkTotalClicks").textContent = totClk.toFixed(2);
+    document.getElementById("wkStOtSplit").textContent = totSt.toFixed(2) + " / " + totOt.toFixed(2);
+    document.getElementById("wkTotalPay").textContent = fmtMoney(totPay);
+    document.getElementById("wkShortagePay").textContent = fmtMoney(totShort);
+    document.getElementById("week95Counter").textContent = "9.5 DAYS: " + over95 + "/3";
+  }
+
+  function stampSupervisorNotice() {
+    var sup = document.getElementById("supName").value || "Management";
+    var now = Date.now();
+    state.supNotice = { sup: sup, notifiedAt: now, deadlineAt: now + (48 * 3600 * 1000) };
+    persistState();
+    updateArt17Clock();
+    renderPenalties();
+    showToast("2-DAY CURE CLOCK STARTED");
+  }
+
+  function resetArt17Clock() {
+    state.supNotice = null;
+    persistState();
+    updateArt17Clock();
+    renderPenalties();
+  }
+
+  function toggleCured(id) {
+    state.curedShiftIds[id] = !state.curedShiftIds[id];
+    persistState();
+    renderPenalties();
+  }
+
+  function toggleSamplePenalty() {
+    var box = document.getElementById("samplePenaltyBox");
+    box.style.display = box.style.display === "none" ? "block" : "none";
+  }
+
+  function updateArt17Clock() {
+    var pen = Math.round(8 * Number(state.baseRate || 47.04) * 100) / 100;
+    document.getElementById("art17EightHrPreview").textContent = fmtMoney(pen);
+    if (!state.supNotice) {
+      document.getElementById("art17StatusTag").textContent = "NOT STARTED";
+      document.getElementById("art17Countdown").textContent = "--:--:--";
+      document.getElementById("art17PenaltyDollar").textContent = "$0.00";
+      return;
+    }
+    var rem = state.supNotice.deadlineAt - Date.now();
+    if (rem <= 0) {
+      document.getElementById("art17StatusTag").textContent = "PENALTY ELIGIBLE";
+      document.getElementById("art17StatusTag").className = "tag tag-red";
+      document.getElementById("art17Countdown").textContent = "00:00:00";
+      document.getElementById("art17PenaltyDollar").textContent = fmtMoney(pen);
+    } else {
+      var secs = Math.floor(rem / 1000);
+      var h = Math.floor(secs / 3600), m = Math.floor((secs % 3600) / 60), s = secs % 60;
+      var pad = function(x) { return x < 10 ? "0" + x : x; };
+      document.getElementById("art17StatusTag").textContent = "RUNNING";
+      document.getElementById("art17Countdown").textContent = pad(h) + ":" + pad(m) + ":" + pad(s);
+      document.getElementById("art17PenaltyDollar").textContent = fmtMoney(pen);
+    }
+  }
+
+  function renderPenalties() {
+    var owed = 0, html = "";
+    for (var i = 0; i < state.shifts.length; i++) {
+      var s = state.shifts[i];
+      var res = calculateShift(s);
+      if (res.diffPay > 0.01) {
+        var cured = !!state.curedShiftIds[s.id];
+        if (!cured) owed += res.diffPay;
+        html += "<div class='penalty-item " + (cured ? "cured" : (res.diffPay >= 50 ? "eligible" : "pending")) + "'>"
+          + "<div style='display:flex;justify-content:space-between;font-weight:900;'><span>Shortage &bull; " + s.date + "</span><span class='mono' style='color:var(--lcd-red);'>" + fmtMoney(res.diffPay) + "</span></div>"
+          + "<div style='font-size:11px;margin-top:3px;margin-bottom:6px;'>" + (res.diffPay >= 50 ? "ART. 17 &ge; $50.00 (2-day cure / 8-hr penalty eligible)" : "ART. 17 &lt; $50.00 (next weekly check)") + "</div>"
+          + "<button type='button' class='btn " + (cured ? "btn-green" : "btn-dark") + " btn-sm' onclick=\"toggleCured('" + s.id + "')\">" + (cured ? "CURED / PAID" : "MARK CURED / PAID") + "</button>"
+          + "</div>";
+      }
+    }
+    document.getElementById("penaltyItemsList").innerHTML = html || "<div style='font-size:12px;opacity:0.85;'>No shortages flagged yet.</div>";
+    document.getElementById("totalOwedAllBadge").textContent = fmtMoney(owed) + " OWED";
+  }
+
+  /* ==================== SUPS (ART. 3, SEC. 7) ==================== */
+  function stampSupNow(id) {
+    var now = new Date();
+    var dec = now.getHours() + (now.getMinutes() / 60);
+    var str = (Math.round(dec * 100) / 100).toFixed(2);
+    document.getElementById(id).value = str;
+    updateSupLivePreview();
+    showToast("STAMPED " + str + " (" + clickToClock12h(str) + ")");
+  }
+
+  function normSupName(name) {
+    return String(name || "").toLowerCase().replace(/\s+/g, " ").replace(/^\s+|\s+$/g, "");
+  }
+
+  function getSupClicks(startVal, endVal) {
+    var s = parseClick(startVal);
+    var e = parseClick(endVal);
+    if (s === null || e === null) return 0;
+    var adjEnd = e < s ? e + 24.00 : e;
+    return Math.max(0, Math.round((adjEnd - s) * 100) / 100);
+  }
+
+  function countSupPriorLogs(name) {
+    var target = normSupName(name);
+    if (!target) return 0;
+    var count = 0;
+    var logs = state.supLogs || [];
+    for (var i = 0; i < logs.length; i++) {
+      if (normSupName(logs[i].name) === target) count++;
+    }
+    return count;
+  }
+
+  function updateSupLivePreview() {
+    var name = document.getElementById("supWorkName").value;
+    var clks = getSupClicks(document.getElementById("supWorkStart").value, document.getElementById("supWorkEnd").value);
+    var nextOffense = countSupPriorLogs(name) + 1;
+    var mult = nextOffense >= 3 ? 4.0 : 2.0;
+    var est = Math.round(clks * Number(state.baseRate || 47.04) * mult * 100) / 100;
+    document.getElementById("supLivePreview").innerHTML =
+      "Duration: <strong>" + clks.toFixed(2) + " clks</strong> &bull; " +
+      "Next Offense: <strong>#" + nextOffense + " (" + mult.toFixed(1) + "x)</strong> &bull; " +
+      "Est: <strong>" + fmtMoney(est) + "</strong>";
+  }
+
+  function saveSupViolation() {
+    var name = (document.getElementById("supWorkName").value || "").replace(/^\s+|\s+$/g, "");
+    var s = document.getElementById("supWorkStart").value;
+    var e = document.getElementById("supWorkEnd").value;
+    if (!name) {
+      showToast("ENTER SUPERVISOR NAME");
+      return;
+    }
+    var clks = getSupClicks(s, e);
+    if (clks <= 0) {
+      showToast("ENTER VALID START & END CLICKS");
+      return;
+    }
+    if (!state.supLogs) state.supLogs = [];
+    state.supLogs.unshift({
+      id: "sup_" + Date.now(),
+      name: name,
+      badge: (document.getElementById("supWorkBadge").value || "").replace(/^\s+|\s+$/g, ""),
+      date: document.getElementById("supWorkDate").value || "2026-12-16",
+      area: (document.getElementById("supWorkArea").value || "").replace(/^\s+|\s+$/g, ""),
+      task: document.getElementById("supWorkTask").value,
+      start: s,
+      end: e,
+      clicks: clks,
+      witness: (document.getElementById("supWorkWitness").value || "").replace(/^\s+|\s+$/g, ""),
+      spokenTo: !!document.getElementById("supWorkSpokenCheck").checked,
+      notes: (document.getElementById("supWorkNotes").value || "").replace(/^\s+|\s+$/g, "")
+    });
+    persistState();
+    document.getElementById("supWorkStart").value = "";
+    document.getElementById("supWorkEnd").value = "";
+    document.getElementById("supWorkNotes").value = "";
+    renderSupLogs();
+    showToast("VIOLATION LOGGED");
+  }
+
+  function deleteSupLog(id) {
+    var next = [];
+    var logs = state.supLogs || [];
+    for (var i = 0; i < logs.length; i++) {
+      if (logs[i].id !== id) next.push(logs[i]);
+    }
+    state.supLogs = next;
+    persistState();
+    renderSupLogs();
+    showToast("LOG DELETED");
+  }
+
+  function copySupSummary(id) {
+    var logs = state.supLogs || [];
+    var target = null;
+    for (var i = 0; i < logs.length; i++) {
+      if (logs[i].id === id) { target = logs[i]; break; }
+    }
+    if (!target) return;
+    var computed = computeSupOffenseMap();
+    var info = computed.byId[id] || { offense: 1, mult: 2.0, penalty: 0 };
+    var text = "ART. 3 SEC. 7 SUPERVISORS WORKING\n"
+      + "Supervisor: " + target.name + (target.badge ? " (" + target.badge + ")" : "") + "\n"
+      + "Date: " + target.date + " | Area: " + (target.area || "N/A") + "\n"
+      + "Task: " + target.task + "\n"
+      + "Time: " + target.start + " -> " + target.end + " (" + Number(target.clicks).toFixed(2) + " clks)\n"
+      + "Offense #" + info.offense + " (" + info.mult.toFixed(1) + "x) — Est. Penalty: " + fmtMoney(info.penalty) + "\n"
+      + "Witness(es): " + (target.witness || "None listed") + "\n"
+      + "Spoken To: " + (target.spokenTo ? "YES" : "NO") + "\n"
+      + "Notes/Response: " + (target.notes || "None");
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function() {
+        showToast("COPIED FOR STEWARD");
+      }, function() {
+        fallbackCopyText(text);
+      });
+    } else {
+      fallbackCopyText(text);
+    }
+  }
+
+  function fallbackCopyText(text) {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); } catch (e) {}
+    document.body.removeChild(ta);
+    showToast("COPIED FOR STEWARD");
+  }
+
+  function computeSupOffenseMap() {
+    var logs = state.supLogs || [];
+    var chrono = logs.slice().reverse();
+    var counts = {};
+    var byId = {};
+    var repeatNames = {};
+    var totalPenalty = 0;
+    var baseRate = Number(state.baseRate || 47.04);
+
+    for (var i = 0; i < chrono.length; i++) {
+      var item = chrono[i];
+      var key = normSupName(item.name);
+      counts[key] = (counts[key] || 0) + 1;
+      var offense = counts[key];
+      var mult = offense >= 3 ? 4.0 : 2.0;
+      var pen = Math.round(Number(item.clicks || 0) * baseRate * mult * 100) / 100;
+      byId[item.id] = { offense: offense, mult: mult, penalty: pen };
+      totalPenalty += pen;
+      if (offense >= 3) repeatNames[key] = true;
+    }
+
+    var repeatCount = 0;
+    for (var k in repeatNames) {
+      if (Object.prototype.hasOwnProperty.call(repeatNames, k)) repeatCount++;
+    }
+    return { byId: byId, totalPenalty: totalPenalty, repeatCount: repeatCount };
+  }
+
+  function renderSupLogs() {
+    var logs = state.supLogs || [];
+    var computed = computeSupOffenseMap();
+    document.getElementById("supTotalLogs").textContent = String(logs.length);
+    document.getElementById("supRepeatCount").textContent = String(computed.repeatCount);
+    document.getElementById("supTotalPenalty").textContent = fmtMoney(computed.totalPenalty);
+    var badge = document.getElementById("supRepeatBadge");
+    badge.textContent = computed.repeatCount + " REPEAT (3+)";
+    badge.className = computed.repeatCount > 0 ? "tag tag-red" : "tag tag-gold";
+
+    var html = "";
+    for (var i = 0; i < logs.length; i++) {
+      var item = logs[i];
+      var info = computed.byId[item.id] || { offense: 1, mult: 2.0, penalty: 0 };
+      var isRepeat = info.offense >= 3;
+      html += "<div class='penalty-item " + (isRepeat ? "eligible" : "pending") + "'>"
+        + "<div style='display:flex;justify-content:space-between;align-items:center;gap:6px;'>"
+        + "<div><strong>" + item.name + (item.badge ? " (" + item.badge + ")" : "") + "</strong> "
+        + "<span class='tag " + (isRepeat ? "tag-red" : "tag-gold") + "'>#" + info.offense + " &bull; " + info.mult.toFixed(1) + "x</span></div>"
+        + "<strong class='mono' style='color:" + (isRepeat ? "var(--lcd-red)" : "var(--gold)") + ";'>" + fmtMoney(info.penalty) + "</strong>"
+        + "</div>"
+        + "<div class='mono' style='font-size:11.5px;margin-top:4px;opacity:0.9;'>" + item.date + " &bull; " + item.task + (item.area ? " @ " + item.area : "") + " &bull; " + item.start + "&rarr;" + item.end + " (" + Number(item.clicks).toFixed(2) + " clks)</div>"
+        + "<div style='font-size:11px;margin-top:3px;opacity:0.85;'>Witness: " + (item.witness || "None") + " &bull; Spoken To: <strong>" + (item.spokenTo ? "YES" : "NO") + "</strong></div>"
+        + (item.notes ? "<div style='font-size:11px;margin-top:3px;font-style:italic;'>\"" + item.notes + "\"</div>" : "")
+        + "<div style='display:flex;gap:6px;margin-top:8px;justify-content:flex-end;'>"
+        + "<button type='button' class='btn btn-dark btn-sm' onclick=\"copySupSummary('" + item.id + "')\">COPY FOR STEWARD</button>"
+        + "<button type='button' class='btn btn-dark btn-sm' onclick=\"deleteSupLog('" + item.id + "')\">DELETE</button>"
+        + "</div></div>";
+    }
+    document.getElementById("supViolationsList").innerHTML = html || "<div style='font-size:12px;opacity:0.85;'>No supervisor-working violations logged yet.</div>";
+    updateSupLivePreview();
+  }
+
+  function saveRateSettings() {
+    state.localNumber = document.getElementById("localNumberInput").value;
+    state.regionSupplement = document.getElementById("regionSupplementInput").value;
+    state.baseRate = Number(document.getElementById("baseRateInput").value || 47.04);
+    state.colaRate = Number(document.getElementById("colaRateInput").value || 0.22);
+    state.guarStart = Number(document.getElementById("guarStartInput").value || 8.50);
+    persistState();
+    refreshAll();
+  }
+
+  function promptClearAllLogs() {
+    document.getElementById("clearConfirmBar").style.display = "block";
+  }
+
+  function cancelClearAllLogs() {
+    document.getElementById("clearConfirmBar").style.display = "none";
+  }
+
+  function confirmClearAllLogs() {
+    var keepCab = state.cabDay;
+    var keepGuide = state.showGuideOnStartup;
+    var keepLocal = state.localNumber;
+    var keepReg = state.regionSupplement;
+    state = createCleanState();
+    state.cabDay = keepCab;
+    state.showGuideOnStartup = keepGuide;
+    state.localNumber = keepLocal;
+    state.regionSupplement = keepReg;
+    state.hasSeenGuideOnce = true;
+    document.getElementById("clearConfirmBar").style.display = "none";
+    persistState();
+    refreshAll();
+    showToast("ALL LOGS CLEARED");
+  }
+
+  function toggleCabMode() {
+    state.cabDay = !state.cabDay;
+    document.body.classList.toggle("cab-day", state.cabDay);
+    document.getElementById("cabModeBtn").textContent = state.cabDay ? "NIGHT CAB" : "DAY GLARE";
+    persistState();
+  }
+
+  function switchTab(tab) {
+    var tabs = ["shift", "log", "grievance", "art37", "sups", "local"];
+    for (var i = 0; i < tabs.length; i++) {
+      var t = tabs[i];
+      document.getElementById("view-" + t).classList.toggle("active", t === tab);
+      document.getElementById("nav-" + t).classList.toggle("active", t === tab);
+    }
+    window.scrollTo(0, 0);
+  }
+
+  function refreshAll() {
+    var eff = getEffectiveRate();
+    document.getElementById("headerLocalSub").textContent = getHeaderSubtitle();
+    document.getElementById("localNumberInput").value = state.localNumber;
+    document.getElementById("regionSupplementInput").value = state.regionSupplement;
+    document.getElementById("baseRateInput").value = state.baseRate;
+    document.getElementById("colaRateInput").value = state.colaRate;
+    document.getElementById("guarStartInput").value = state.guarStart;
+    document.getElementById("multTableReadout").innerHTML =
+      "<div>1.0x ST: " + fmtMoney(eff) + "/hr &bull; 1.5x OT: " + fmtMoney(eff * 1.5) + "/hr</div>" +
+      "<div>2.0x DT: " + fmtMoney(eff * 2) + "/hr &bull; 3.0x 9.5: " + fmtMoney(eff * 3) + "/hr</div>";
+    recalcLive();
+    renderWeekLog();
+    renderArt37();
+    renderSupLogs();
+    updateArt17Clock();
+    renderPenalties();
+  }
+
+  // Boot
+  loadSavedState();
+  document.getElementById("shiftDate").value = "2026-12-16";
+  document.getElementById("req8Date").value = "2026-12-16";
+  document.getElementById("supWorkDate").value = "2026-12-16";
+  if (state.cabDay) {
+    document.body.classList.add("cab-day");
+    document.getElementById("cabModeBtn").textContent = "NIGHT CAB";
+  }
+  refreshAll();
+  setInterval(updateArt17Clock, 1000);
+
+  if (!state.hasSeenGuideOnce || state.showGuideOnStartup) {
+    openQuickGuide();
+  }
+</script>
+</body>
+</html>
